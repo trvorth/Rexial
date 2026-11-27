@@ -30,9 +30,9 @@ function Login() {
             const { data } = await api.post('/auth/login', { email, password });
             setAuth(data.user, data.token);
             navigate('/dashboard');
-        } catch (error: any) {
-
-            setError(error.response?.data?.error || "Failed to login...")
+        } catch (error: unknown) {
+            const data = (error as { response?: { data?: { error?: string } } })?.response?.data;
+            setError(data?.error || "Failed to login...")
 
         } finally {
             setLoading(false);

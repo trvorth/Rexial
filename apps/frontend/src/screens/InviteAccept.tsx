@@ -17,23 +17,24 @@ function InviteAccept() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [msg, setMsg] = useState('');
 
+  // A signed-out visitor is an error state derived from `user`, not state
+  // written from inside the effect (which would cascade a second render).
+  const visibleStatus = !user ? 'error' : status;
+  const visibleMsg = !user
+    ? 'You must be logged in to accept an invitation. Please login or register with the invited email'
+    : msg;
 
   useEffect(() => {
-
-    if (!user) {
-      setStatus('error');
-      setMsg('You must be logged in to accept an invitation. Please login or register with the invited email');
-      return;
-    }
+    if (!user) return;
 
     const acceptInvite = async () => {
       try {
         await api.post(`/invite/accept/${token}`);
         setStatus('success');
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const data = (error as { response?: { data?: { error?: string } } })?.response?.data;
         setStatus('error');
-        setMsg(error.response?.data?.error || 'Failed to accept invitation');
-
+        setMsg(data?.error || 'Failed to accept invitation');
       }
     };
 
@@ -54,14 +55,14 @@ function InviteAccept() {
         <div className="glass-card  w-full p-8 text-center flex flex-col items-center">
 
 
-          {status === 'loading' && (
+          {visibleStatus === 'loading' && (
             <>
               <BiLoader className="w-8 h-8 text-white animate-spin mb-4" />
               <h2 className="text-xl font-bold">Verifying invitation...</h2>
             </>
           )}
 
-          {status === 'success' && (
+          {visibleStatus === 'success' && (
             <>
               <BiCheckCircle className="w-16 h-16 text-green-500 mb-4" />
               <h2 className="text-2xl tracking-wider mb-2 bg-clip-text text-transparent bg-linear-to-t from-pink-500 to-pink-400 font-special">Invitation Accepted Successfully!</h2>
@@ -72,7 +73,7 @@ function InviteAccept() {
             </>
           )}
 
-          {status === 'error' && (
+          {visibleStatus === 'error' && (
             <>
               <div className="flex flex-col items-center justify-center text-center px-4 sm:px-6 md:px-8 py-8 w-full max-w-2xl mx-auto">
 
@@ -85,7 +86,7 @@ function InviteAccept() {
 
                 <p className="text-red-400/80 font-extrabold text-sm sm:text-base md:text-lg 
       tracking-wide sm:tracking-widest font-secondary mb-6 sm:mb-8">
-                  {msg}
+                  {visibleMsg}
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-6 w-full sm:w-auto justify-center items-center">

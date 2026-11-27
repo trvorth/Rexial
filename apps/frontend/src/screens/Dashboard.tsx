@@ -7,10 +7,36 @@ import { api } from "../services/api";
 import { BiPlay, BiPlus } from "react-icons/bi";
 import { BsClock, BsRainbow } from "react-icons/bs";
 
+interface PodiumPlayer {
+  id: string;
+  username: string;
+  score: number;
+}
+
+interface OrganizedQuiz {
+  id: string;
+  status: string;
+  createdAt: string;
+  title: string;
+  description?: string;
+  _count?: { questions?: number; quizSessions?: number };
+  podium?: PodiumPlayer[];
+}
+
+interface ParticipatedSession {
+  id: string;
+  quiz: { title: string };
+  startedAt?: string;
+  createdAt: string;
+  myRank?: number;
+  totalParticipants?: number;
+  participants: Array<{ score?: number }>;
+}
+
 function Dashboard() {
   const [quizzes, setQuizzes] = useState<{
-    organizedQuizes: any[];
-    participated: any[];
+    organizedQuizes: OrganizedQuiz[];
+    participated: ParticipatedSession[];
   }>({ organizedQuizes: [], participated: [] });
 
   const [showCreate, setShowCreate] = useState<boolean>(false);
@@ -168,7 +194,7 @@ function Dashboard() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 bg-black/60 gap-6 py-8 px-5 border border-white/10 rounded-2xl">
-              {quizzes.organizedQuizes.map((q: any) => (
+              {quizzes.organizedQuizes.map((q: OrganizedQuiz) => (
                 <Link to={`/quiz/${q.id}/edit`} key={q.id}>
                   <div className="bg-zinc-700/20 hover:bg-zinc-700/30 border-dashed border border-gray-400/30 backdrop-blur-2xl rounded-xl p-6 h-full flex flex-col justify-between group hover:border-primary/50 transition-colors cursor-pointer">
                     <div>
@@ -201,13 +227,13 @@ function Dashboard() {
                       </div>
                     </div>
 
-                    {q.podium?.length > 0 && (
+                    {q.podium && q.podium.length > 0 && (
                       <div className="mt-5 border-t border-white/10 pt-4">
                         <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-pink-500">
                           Top players
                         </h4>
                         <ol className="space-y-1">
-                          {q.podium.map((player: any, index: number) => (
+                          {q.podium.map((player: PodiumPlayer, index: number) => (
                             <li
                               key={player.id}
                               className="flex items-center justify-between gap-3 text-sm text-zinc-300"
@@ -259,7 +285,7 @@ function Dashboard() {
                   </tr>
                 </thead>
                 <tbody>
-                  {quizzes.participated.map((session: any) => {
+                  {quizzes.participated.map((session: ParticipatedSession) => {
                     const myData = session.participants[0];
                     return (
                       <tr

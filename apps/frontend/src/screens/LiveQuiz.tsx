@@ -8,11 +8,29 @@ import BgBoss from "../components/BgBoss";
 import { FaSpinner } from "react-icons/fa6";
 import { MdHistory, MdViewInAr } from "react-icons/md";
 import { participantTokenKey, streamingEnabled } from "../services/streamApi";
-import { downloadLeaderboardCsv } from "../utils/leaderboardCsv";
+import {
+  downloadLeaderboardCsv,
+  type LeaderboardRow,
+} from "../utils/leaderboardCsv";
 import CreatePollModal from "../components/poll/CreatePollModal";
 import ActivePollOverlay from "../components/poll/ActivePollOverlay";
 import RecordedPollsModal from "../components/poll/RecordedPollsModal";
 import type { Poll } from "../components/poll/types";
+
+interface Participant {
+  id: string;
+  username: string;
+}
+
+interface LiveQuestion {
+  id: string;
+  text: string;
+  answers: Array<{ id: string; text: string }>;
+}
+
+interface LeaderboardEntry extends LeaderboardRow {
+  id: string;
+}
 
 // The LiveKit client is most of a megabyte; only a live video quiz loads it.
 const LiveStage = lazy(() => import("../components/live/LiveStage"));
@@ -62,11 +80,11 @@ function LiveQuiz({ isOrganizer = false }: LiveQuizProps) {
   const [sendFailed, setSendFailed] = useState(false);
   const isConnected = connectionState === 'connected';
   const [gameState, setGameState] = useState<GameState>('WAITING');
-  const [participants, setParticipants] = useState<any[]>([]);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [currentQuestion, setCurrentQuestion] = useState<LiveQuestion | null>(null);
   const [timeLeft, setTimeLeft] = useState(0);
   const [correctAnswers, setCorrectAnswers] = useState<string[]>([]);
-  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
 
   const [joinCode, setJoinCode] = useState('');
   // Set by the server on join: the host opened this lobby with live video.
@@ -147,7 +165,8 @@ function LiveQuiz({ isOrganizer = false }: LiveQuizProps) {
     { rank: 2, player: sortedLeaderboard[1], order: 'order-2 sm:order-1' },
     { rank: 1, player: sortedLeaderboard[0], order: 'order-1 sm:order-2' },
     { rank: 3, player: sortedLeaderboard[2], order: 'order-3 sm:order-3' },
-  ].filter((entry): entry is { rank: number; player: any; order: string } => Boolean(entry.player));
+  ].filter((entry): entry is { rank: number; player: LeaderboardEntry; order: string } =>
+    Boolean(entry.player));
 
   // Everyone past the podium, capped: a 500-player session rendered the whole
   // board, so the end of a quiz was a page of names nobody reads.
@@ -587,7 +606,7 @@ function LiveQuiz({ isOrganizer = false }: LiveQuizProps) {
 
 
   const handleAnswer = (answerId: string) => {
-    if (selectedAnswer || gameState !== GameState.QUESTION) return;
+    if (!currentQuestion || selectedAnswer || gameState !== GameState.QUESTION) return;
 
     const timeMs = Date.now() - questionStartTime;
 
@@ -906,7 +925,7 @@ function LiveQuiz({ isOrganizer = false }: LiveQuizProps) {
 
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mt-auto font-secondary tracking-wider">
-                  {currentQuestion?.answers.map((answer: any) => {
+                  {currentQuestion?.answers.map((answer: LiveQuestion['answers'][number]) => {
                     const isSelected = selectedAnswer === answer.id;
                     const isCorrect = correctAnswers.includes(answer.id);
                     const showResults = gameState === GameState.RESULTS;
@@ -914,7 +933,7 @@ function LiveQuiz({ isOrganizer = false }: LiveQuizProps) {
                     let bgClass =
                       "bg-zinc-800/20 text-gray-300 hover:bg-zinc-700/20 border border-gray-700/40 cursor-pointer";
 
-                    let opacityClass =
+                    const opacityClass =
                       showResults && !isCorrect ? "opacity-50" : "opacity-100";
 
                     if (showResults) {

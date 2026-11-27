@@ -17,6 +17,21 @@ const DIFFICULTIES: Difficulty[] = ['Low', 'Medium', 'High'];
 const MIN_TIME = 5;
 const MAX_TIME = 300;
 
+interface QuizOrganizer {
+  id: string;
+  user?: { name?: string };
+  inviteEmail?: string;
+  role?: string;
+  inviteStatus?: string;
+}
+
+interface QuizDetail {
+  title?: string;
+  status?: string;
+  joinCode?: string;
+  questions?: QuizQuestion[];
+  quizOrganizers?: QuizOrganizer[];
+}
 
 interface QuizQuestion {
   id: string;
@@ -34,7 +49,7 @@ function QuizBuilder() {
 
   const navigate = useNavigate();
 
-  const [quiz, setQuiz] = useState<any>(null);
+  const [quiz, setQuiz] = useState<QuizDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(false)
   const [hosting, setHosting] = useState(false);
 
@@ -240,7 +255,7 @@ const handleSaveQuestion = async () => {
       setDeleting(true);
       setDeleteError('');
       await api.delete(`/quizzes/${id}/questions/${questionToDelete.id}`);
-      setQuiz((prev: { questions?: QuizQuestion[]; [key: string]: unknown } | null) => ({
+      setQuiz((prev) => ({
         ...prev,
         questions: prev?.questions ? prev.questions.filter((q) => q.id !== questionToDelete.id) : []
       }));
@@ -445,7 +460,7 @@ const handleSaveQuestion = async () => {
                 <button onClick={fetchQuiz} className="border active:scale-95 border-pink-900 py-2 cursor-pointer px-5 rounded-full text-pink-500 bg-pink-900/30 font-secondary">Retry</button>
               </div>
             )}
-            {quiz?.questions?.map((q: any, idx: number) => (
+            {quiz?.questions?.map((q: QuizQuestion, idx: number) => (
               <div key={q.id} className="bg-surface  border bg-zinc-900/40 border-border rounded-xl py-6 px-10 border-gray-700/30 transition-colors group">
                 
                {
@@ -616,7 +631,7 @@ editingQuestionId === q.id ? (<div className="bg-zinc-900/40 border border-gray-
                 </div>)} 
    
                 <div className="grid sm:grid-cols-2 gap-6">
-                  {q.answers.map((a: any) => (
+                  {q.answers.map((a: QuizQuestion['answers'][number]) => (
                     <div key={a.id} className={`px-3 py-4 font-secondary font-semibold tracking-wider  rounded text-sm border ${a.isCorrect ? 'bg-green-500/10 border-green-500/20 text-green-300' : 'bg-white/5 border-gray-800/60 text-zinc-400'}`}>
                       {a.text}
                     </div>
@@ -689,7 +704,7 @@ editingQuestionId === q.id ? (<div className="bg-zinc-900/40 border border-gray-
               <LuUserSearch className="w-5 h-5" /> Co-Organizers
             </h3>
             <div className="space-y-3 mb-6">
-              {quiz?.quizOrganizers?.map((org: any) => (
+              {quiz?.quizOrganizers?.map((org: QuizOrganizer) => (
                 <div key={org.id} className="flex justify-between items-center text-sm">
                   <span className="truncate pr-2 text-gray-50">{org.user?.name || org.inviteEmail}</span>
                   <span className="text-xs bg-white/10 px-2 py-0.5 rounded">{org.role === 'OWNER' ? 'OWNER' : org.inviteStatus}</span>

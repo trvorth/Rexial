@@ -24,37 +24,25 @@ export default function ActivePollOverlay({
   isConnected,
 }: ActivePollOverlayProps) {
   const [minimized, setMinimized] = useState(false);
-  const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const hasVoted = Boolean(poll.votedOptionId);
   const isEnded = poll.status === "ENDED";
   const showResults = isOrganizer || hasVoted || isEnded;
 
-  // Countdown timer if duration was specified
+  // Countdown timer if duration was specified. Remaining seconds are derived
+  // from a clock tick instead of written into state inside the effect, which
+  // avoids a cascading render on mount.
+  const countdownActive = Boolean(poll.duration) && !isEnded;
+  const elapsedSeconds = Math.max(0, Math.floor((nowMs - poll.createdAt) / 1000));
+  const visibleSecondsRemaining =
+    countdownActive && poll.duration ? Math.max(0, poll.duration - elapsedSeconds) : null;
+
   useEffect(() => {
-    if (!poll.duration || isEnded) {
-      setSecondsRemaining(null);
-      return;
-    }
-
-    const elapsed = Math.max(0, Math.floor((Date.now() - poll.createdAt) / 1000));
-    const initialRemaining = Math.max(0, poll.duration - elapsed);
-    setSecondsRemaining(initialRemaining);
-
-    if (initialRemaining <= 0) return;
-
-    const interval = setInterval(() => {
-      setSecondsRemaining((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
+    if (!countdownActive) return;
+    const interval = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(interval);
-  }, [poll.createdAt, poll.duration, isEnded]);
+  }, [countdownActive, poll.createdAt, poll.duration]);
 
   // Find leading option
   const maxVotes = Math.max(...poll.options.map((o) => o.voteCount), 0);
@@ -136,9 +124,9 @@ export default function ActivePollOverlay({
           </div>
 
           <div className="flex items-center gap-3">
-            {secondsRemaining !== null && !isEnded && (
+            {visibleSecondsRemaining !== null && !isEnded && (
               <span className="flex items-center gap-1 text-xs font-secondary font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                <LuClock className="w-3.5 h-3.5" /> {secondsRemaining}s
+                <LuClock className="w-3.5 h-3.5" /> {visibleSecondsRemaining}s
               </span>
             )}
 
